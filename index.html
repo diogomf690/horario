@@ -66,7 +66,7 @@ nav button[aria-current=true]{color:var(--band)}
 <body>
 <header class="pad"><div class="wrap">
   <h1 id="title">Hoje</h1>
-  <p class="sub" id="sub">2.º ano · Turma A + 1.º ano · Turma B</p>
+  <p class="sub" id="sub">2.º ano + 1.º ano · Turma A</p>
 </div></header>
 
 <main class="pad"><div class="wrap">
@@ -149,7 +149,7 @@ function show(v){
   document.querySelectorAll("nav button").forEach(b=>b.setAttribute("aria-current",b.dataset.v===v));
   $("#title").textContent=TIT[v];
   const n=new Date();
-  $("#sub").textContent=v==="hoje"?n.toLocaleDateString("pt-PT",{weekday:"long",day:"numeric",month:"long"}):v==="horario"?(H.semana?"Semana de "+H.semana:"2.º ano · Turma A + 1.º ano · Turma B"):"Testes, exames e entregas";
+  $("#sub").textContent=v==="hoje"?n.toLocaleDateString("pt-PT",{weekday:"long",day:"numeric",month:"long"}):v==="horario"?(H.semana?"Semana de "+H.semana:"2.º ano + 1.º ano · Turma A"):"Testes, exames e entregas";
   render();
 }
 function render(){if(vista==="hoje")renderHoje();else if(vista==="horario")renderHorario();else renderAval()}
