@@ -50,6 +50,9 @@ h2{font-size:19px;margin:22px 0 6px;letter-spacing:-.01em}
 .cal b{display:block;font-size:22px}
 .cal small{font-size:12px;color:var(--muted);text-transform:lowercase}
 .ev .cnt{font-size:13px;color:#c98a12;font-weight:600}
+.ev.alerta{background:light-dark(#fdecea,#3a1714);border:2px solid #d93b2b;border-radius:14px;padding:13px 12px;margin:6px 0}
+.ev.alerta .cal{border-color:#d93b2b}
+.ev .avs{color:light-dark(#b42318,#ff8a7a);font-size:14px;font-weight:700}
 .empty{background:var(--card);border:1px dashed var(--line);border-radius:16px;padding:22px;color:var(--muted);text-align:center;margin-top:8px}
 .empty b{display:block;color:var(--ink);font-size:18px;margin-bottom:4px}
 nav{flex:none;display:grid;grid-template-columns:repeat(3,1fr);background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
@@ -136,7 +139,7 @@ function renderAval(){
   const hj=new Date();hj.setHours(0,0,0,0);
   const l=aval.map(e=>({...e,d:new Date(e.data+"T00:00")})).filter(e=>!isNaN(e.d)&&e.d>=hj).sort((a,b)=>a.d-b.d);
   $("#aval-list").innerHTML=l.map(e=>{const dd=Math.round((e.d-hj)/864e5);
-    return `<li class="ev"><div class="cal"><b>${e.d.getDate()}</b><small>${MESES[e.d.getMonth()]}</small></div><div class="cls" style="--c:${cor(e.cadeira)}"><span class="cnt">${dd===0?"Hoje":dd===1?"Amanhã":"Daqui a "+dd+" dias"}</span><b>${esc(e.tipo)} · ${esc(e.cadeira)}</b><span>${e.hora?esc(e.hora):""}${e.sala?" · Sala "+esc(e.sala):""}</span></div></li>`}).join("")
+    return `<li class="ev${e.aviso?" alerta":""}"><div class="cal"><b>${e.d.getDate()}</b><small>${MESES[e.d.getMonth()]}</small></div><div class="cls" style="--c:${e.aviso?"#d93b2b":cor(e.cadeira)}"><span class="cnt">${dd===0?"Hoje":dd===1?"Amanhã":"Daqui a "+dd+" dias"}</span><b>${esc(e.tipo)} · ${esc(e.cadeira)}</b><span>${e.hora?esc(e.hora):""}${e.sala?" · Sala "+esc(e.sala):""}</span>${e.aviso?`<span class="avs">⚠ ${esc(e.aviso)}</span>`:""}</div></li>`}).join("")
     ||`<div class="empty"><b>Sem avaliações marcadas</b>Envia ao Claude as datas dos testes e exames para aparecerem aqui.</div>`;
 }
 const TIT={hoje:"Hoje",horario:"Horário",aval:"Avaliações"};
