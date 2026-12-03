@@ -39,6 +39,12 @@ h2{font-size:19px;margin:22px 0 6px;letter-spacing:-.01em}
 .cls span{color:var(--muted);font-size:15px}
 .row.live .time{color:#c98a12}
 .row.done{opacity:.5}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:3px;margin-bottom:8px}
+.seg button{border:0;background:none;color:var(--ink);font:inherit;font-size:15px;font-weight:600;border-radius:9px;min-height:44px;line-height:1.15}
+.seg button small{display:block;font-size:12px;font-weight:400;color:var(--muted)}
+.seg button[aria-pressed=true]{background:var(--band);color:var(--bandink)}
+.seg button[aria-pressed=true] small{color:inherit;opacity:.8}
+.seg button:disabled{opacity:.4}
 .tabs{display:flex;gap:6px;margin-bottom:6px}
 .tab{flex:1;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;min-height:52px;font:inherit;line-height:1.1;display:grid;place-items:center;padding:6px 0}
 .tab small{font-size:12px;color:var(--muted)}
@@ -76,6 +82,7 @@ nav button[aria-current=true]{color:var(--band)}
     <ul class="list" id="hoje-list"></ul>
   </section>
   <section id="v-horario" hidden>
+    <div class="seg" id="semsel"></div>
     <div class="tabs" id="tabs" role="tablist"></div>
     <ul class="list" id="dia-list"></ul>
   </section>
@@ -94,8 +101,17 @@ nav button[aria-current=true]{color:var(--band)}
 <script>
 {
 const H=window.HORARIO||{aulas:[],avaliacoes:[]};
-const aulas=(H.aulas||[]).slice();
 const aval=(H.avaliacoes||[]).slice();
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+const segDe=d=>{const x=new Date(d);x.setHours(0,0,0,0);x.setDate(x.getDate()-((x.getDay()+6)%7));return x};
+const somaDias=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+// "esta semana" = a que começa na segunda desta semana (ao domingo, a que começa amanhã)
+const refSeg=()=>{const n=new Date();return iso(segDe(n.getDay()===0?somaDias(n,1):n))};
+// Semanas: formato novo (H.semanas) ou antigo (só H.aulas, tratado como esta semana)
+const SEM=(H.semanas&&H.semanas.length?H.semanas:[{inicio:refSeg(),semana:H.semana,aulas:H.aulas||[]}])
+  .map(s=>({...s,aulas:(s.aulas||[]).slice(),d0:new Date(s.inicio+"T00:00")})).sort((a,b)=>a.d0-b.d0);
+const semDe=k=>SEM.find(s=>s.inicio===k);
+const aulas=SEM.flatMap(s=>s.aulas);
 const DIAS=["Segunda","Terça","Quarta","Quinta","Sexta","Sábado"];
 const CURTO=["Seg","Ter","Qua","Qui","Sex","Sáb"];
 const MESES=["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
@@ -105,18 +121,25 @@ const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const mins=t=>{const [h,m]=String(t).split(":").map(Number);return h*60+(m||0)};
 const nomes=[...new Set(aulas.map(a=>a.nome))];
 const cor=n=>CORES[nomes.indexOf(n)%CORES.length]||CORES[0];
-const doDia=d=>aulas.filter(a=>+a.dia===d).sort((a,b)=>mins(a.ini)-mins(b.ini));
+const doDia=(s,d)=>(s?s.aulas:[]).filter(a=>+a.dia===d).sort((a,b)=>mins(a.ini)-mins(b.ini));
+const curtoData=d=>`${d.getDate()} ${MESES[d.getMonth()]}`;
 const info=a=>`${esc(a.tipo)} · ${esc(a.turma)}${a.sala?" · Sala "+esc(a.sala):""}${a.prof?" · "+esc(a.prof):""}`;
 const vazio=`<div class="empty"><b>Horário ainda por preencher</b>Envia ao Claude um print do horário e ele preenche o ficheiro horario.js.</div>`;
 const temSab=aulas.some(a=>+a.dia===5),N=temSab?6:5;
 const hoje=()=>{const d=new Date().getDay();return d>=1&&d<=N?d-1:-1};
 const agora=()=>{const n=new Date();return n.getHours()*60+n.getMinutes()};
-let dia=Math.max(0,hoje()),vista="hoje";
+let dia=Math.max(0,hoje()),vista="hoje",semSel=0;
+// semanas mostradas no separador Horário: [esta, próxima]
+function semanasVisiveis(){const k=refSeg();let i=SEM.findIndex(s=>s.inicio===k);
+  if(i<0)i=SEM.findIndex(s=>s.inicio>k); // ficheiro com semanas futuras apenas
+  if(i<0)return [null,null];
+  return [SEM[i].inicio===k?SEM[i]:null, SEM[i].inicio===k?SEM[i+1]||null:SEM[i]]}
+function intervalo(s){return s?`${curtoData(s.d0)} – ${curtoData(somaDias(s.d0,N-1))}`:"sem dados"}
 
 function row(a,estado){return `<li class="row ${estado||""}"><div class="time">${esc(a.ini)}<small>até ${esc(a.fim)}</small></div><div class="cls" style="--c:${cor(a.nome)}"><b>${esc(a.nome)}</b><span>${info(a)}</span></div></li>`}
 
 function renderHoje(){
-  const d=hoje(),nm=agora(),l=d<0?[]:doDia(d);
+  const s=semDe(iso(segDe(new Date()))),d=hoje(),nm=agora(),l=d<0?[]:doDia(s,d);
   const cur=l.find(a=>nm>=mins(a.ini)&&nm<mins(a.fim)),prox=l.find(a=>mins(a.ini)>nm);
   const el=$("#now");
   if(!aulas.length){el.innerHTML=`<span class="lbl">Bem-vindo</span><span class="nm">Sem aulas carregadas</span><span class="meta">Assim que o horário for preenchido, aparece aqui a próxima aula.</span>`}
@@ -124,16 +147,21 @@ function renderHoje(){
     el.innerHTML=`<span class="lbl">Agora · termina às ${esc(cur.fim)}</span><span class="nm">${esc(cur.nome)}</span><span class="meta">${info(cur)}</span><div class="rail"><i style="width:${p}%"></i></div>${prox?`<span class="meta">A seguir: ${esc(prox.nome)} às ${esc(prox.ini)}</span>`:""}`}
   else if(prox){const f=mins(prox.ini)-nm;
     el.innerHTML=`<span class="lbl">A seguir · daqui a ${f>=60?Math.floor(f/60)+" h "+(f%60?f%60+" min":""):f+" min"}</span><span class="nm">${esc(prox.nome)}</span><span class="meta">${esc(prox.ini)}–${esc(prox.fim)} · ${info(prox)}</span>`}
-  else{let nd=null;const base=new Date().getDay()-1;for(let k=1;k<=7&&!nd;k++){const di=((base+k)%7+7)%7;if(di<N&&doDia(di).length)nd=[di,doDia(di)[0]]}
-    el.innerHTML=nd?`<span class="lbl">Hoje já não há aulas · próxima: ${DIAS[nd[0]]}</span><span class="nm">${esc(nd[1].nome)}</span><span class="meta">${esc(nd[1].ini)}–${esc(nd[1].fim)} · ${info(nd[1])}</span>`:`<span class="lbl">Sem aulas</span>`}
+  else{let nd=null;const hj=new Date();hj.setHours(0,0,0,0);
+    for(let k=1;k<=14&&!nd;k++){const D=somaDias(hj,k),di=(D.getDay()+6)%7,x=doDia(semDe(iso(segDe(D))),di);if(di<N&&x.length)nd=[D,di,x[0],k]}
+    el.innerHTML=nd?`<span class="lbl">${l.length?"Hoje já não há aulas":"Hoje não há aulas"} · próxima: ${nd[3]===1?"amanhã":DIAS[nd[1]]+", "+curtoData(nd[0])}</span><span class="nm">${esc(nd[2].nome)}</span><span class="meta">${esc(nd[2].ini)}–${esc(nd[2].fim)} · ${info(nd[2])}</span>`:`<span class="lbl">Sem aulas</span><span class="meta">Não há aulas carregadas para os próximos dias.</span>`}
   $("#hoje-h").hidden=!l.length;
-  $("#hoje-list").innerHTML=l.map(a=>row(a,nm>=mins(a.fim)?"done":nm>=mins(a.ini)?"live":"")).join("")||(aulas.length?`<li class="empty"><b>Dia livre</b>Não tens aulas hoje.</li>`:vazio);
+  $("#hoje-list").innerHTML=l.map(a=>row(a,nm>=mins(a.fim)?"done":nm>=mins(a.ini)?"live":"")).join("")||(!aulas.length?vazio:s?`<li class="empty"><b>Dia livre</b>Não tens aulas hoje.</li>`:`<li class="empty"><b>Sem horário desta semana</b>Ainda não foi carregado.</li>`);
 }
 function renderHorario(){
-  const h=hoje();
-  $("#tabs").innerHTML=DIAS.slice(0,N).map((d,i)=>`<button class="tab${i===h?" today":""}" role="tab" aria-selected="${i===dia}" data-d="${i}">${CURTO[i]}<small>${doDia(i).length} aulas</small></button>`).join("");
-  const l=doDia(dia),nm=agora();
-  $("#dia-list").innerHTML=l.map(a=>row(a,dia===h&&nm>=mins(a.ini)&&nm<mins(a.fim)?"live":"")).join("")||(aulas.length?`<li class="empty"><b>Sem aulas</b>${DIAS[dia]} livre.</li>`:vazio);
+  const vis=semanasVisiveis();
+  if(!vis[semSel])semSel=vis[0]?0:1;
+  $("#semsel").innerHTML=["Esta semana","Próxima"].map((t,i)=>`<button data-s="${i}" aria-pressed="${i===semSel}"${vis[i]?"":" disabled"}>${t}<small>${intervalo(vis[i])}</small></button>`).join("");
+  const s=vis[semSel],atual=semSel===0&&!!vis[0],h=atual?hoje():-1;
+  $("#sub").textContent=s&&s.semana?"Semana de "+s.semana:"2.º ano + 1.º ano · Turma A";
+  $("#tabs").innerHTML=DIAS.slice(0,N).map((d,i)=>`<button class="tab${i===h?" today":""}" role="tab" aria-selected="${i===dia}" data-d="${i}">${CURTO[i]}${s?" "+somaDias(s.d0,i).getDate():""}<small>${doDia(s,i).length} aulas</small></button>`).join("");
+  const l=doDia(s,dia),nm=agora();
+  $("#dia-list").innerHTML=l.map(a=>row(a,dia===h&&nm>=mins(a.ini)&&nm<mins(a.fim)?"live":"")).join("")||(!aulas.length?vazio:s?`<li class="empty"><b>Sem aulas</b>${DIAS[dia]}, ${curtoData(somaDias(s.d0,dia))}: livre.</li>`:`<li class="empty"><b>Sem dados</b>Esta semana ainda não foi carregada.</li>`);
 }
 function renderAval(){
   const hj=new Date();hj.setHours(0,0,0,0);
@@ -149,12 +177,13 @@ function show(v){
   document.querySelectorAll("nav button").forEach(b=>b.setAttribute("aria-current",b.dataset.v===v));
   $("#title").textContent=TIT[v];
   const n=new Date();
-  $("#sub").textContent=v==="hoje"?n.toLocaleDateString("pt-PT",{weekday:"long",day:"numeric",month:"long"}):v==="horario"?(H.semana?"Semana de "+H.semana:"2.º ano + 1.º ano · Turma A"):"Testes, exames e entregas";
+  $("#sub").textContent=v==="hoje"?n.toLocaleDateString("pt-PT",{weekday:"long",day:"numeric",month:"long"}):v==="horario"?"":"Testes, exames e entregas";
   render();
 }
 function render(){if(vista==="hoje")renderHoje();else if(vista==="horario")renderHorario();else renderAval()}
 document.querySelector("nav").addEventListener("click",e=>{const b=e.target.closest("button");if(b)show(b.dataset.v)});
 $("#tabs").addEventListener("click",e=>{const b=e.target.closest(".tab");if(b){dia=+b.dataset.d;renderHorario()}});
+$("#semsel").addEventListener("click",e=>{const b=e.target.closest("button");if(b&&!b.disabled){semSel=+b.dataset.s;dia=semSel===0?Math.max(0,hoje()):0;renderHorario()}});
 show("hoje");
 setInterval(render,30000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)show(vista)});
