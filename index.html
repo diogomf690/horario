@@ -51,6 +51,12 @@ h2{font-size:19px;margin:22px 0 6px;letter-spacing:-.01em}
 .tab[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .tab[aria-selected=true] small{color:inherit;opacity:.75}
 .tab.today:not([aria-selected=true]){border-color:var(--acc);border-width:2px}
+.tab.work{box-shadow:inset 0 -4px 0 #64748b}
+.tab span{font-size:13px}.tab .dn{font-size:19px;line-height:1.1}
+.tabs.n7{gap:4px}.tabs.n7 .tab{font-size:14px;border-radius:10px}.tabs.n7 .tab small{font-size:11px}
+.row.trab .cls b::after{content:" 💼"}
+.legend{font-size:13px;color:var(--muted);margin:2px 0 4px;display:flex;align-items:center;gap:6px}
+.legend i{display:inline-block;width:14px;height:4px;border-radius:2px;background:#64748b}
 .ev{display:grid;grid-template-columns:58px minmax(0,1fr);gap:14px;padding:13px 0;border-bottom:1px solid var(--line);align-items:center}
 .cal{background:var(--card);border:1px solid var(--line);border-radius:12px;text-align:center;padding:6px 0;line-height:1.1}
 .cal b{display:block;font-size:22px}
@@ -78,12 +84,13 @@ nav button[aria-current=true]{color:var(--band)}
 <main class="pad"><div class="wrap">
   <section id="v-hoje">
     <div class="now" id="now"></div>
-    <h2 id="hoje-h">Aulas de hoje</h2>
+    <h2 id="hoje-h">O teu dia</h2>
     <ul class="list" id="hoje-list"></ul>
   </section>
   <section id="v-horario" hidden>
     <div class="seg" id="semsel"></div>
     <div class="tabs" id="tabs" role="tablist"></div>
+    <div class="legend" id="legend" hidden><i></i>dia com trabalho</div>
     <ul class="list" id="dia-list"></ul>
   </section>
   <section id="v-aval" hidden>
@@ -105,28 +112,38 @@ const aval=(H.avaliacoes||[]).slice();
 const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
 const segDe=d=>{const x=new Date(d);x.setHours(0,0,0,0);x.setDate(x.getDate()-((x.getDay()+6)%7));return x};
 const somaDias=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
-// "esta semana" = a que começa na segunda desta semana (ao domingo, a que começa amanhã)
-const refSeg=()=>{const n=new Date();return iso(segDe(n.getDay()===0?somaDias(n,1):n))};
+const TRAB=(H.trabalho||[]).filter(t=>t&&t.data&&t.ini&&t.fim);
+const temDom=TRAB.some(t=>new Date(t.data+"T00:00").getDay()===0);
+// "esta semana" = a que começa na segunda desta semana (ao domingo, a que começa amanhã — exceto se trabalhas ao domingo)
+const refSeg=()=>{const n=new Date();return iso(segDe(n.getDay()===0&&!temDom?somaDias(n,1):n))};
 // Semanas: formato novo (H.semanas) ou antigo (só H.aulas, tratado como esta semana)
 const SEM=(H.semanas&&H.semanas.length?H.semanas:[{inicio:refSeg(),semana:H.semana,aulas:H.aulas||[]}])
   .map(s=>({...s,aulas:(s.aulas||[]).slice(),d0:new Date(s.inicio+"T00:00")})).sort((a,b)=>a.d0-b.d0);
 const semDe=k=>SEM.find(s=>s.inicio===k);
+// turnos de trabalho entram em cada semana como itens próprios (cria a semana se não existir)
+for(const t of TRAB){const d=new Date(t.data+"T00:00");if(isNaN(d))continue;const k=iso(segDe(d));let s=semDe(k);
+  if(!s){s={inicio:k,semana:"",aulas:[],d0:segDe(d)};SEM.push(s)}
+  s.aulas.push({nome:"Trabalho",trabalho:true,dia:(d.getDay()+6)%7,ini:t.ini,fim:t.fim,pausa:t.pausa||"",local:t.local||""})}
+SEM.sort((a,b)=>a.d0-b.d0);
 const aulas=SEM.flatMap(s=>s.aulas);
-const DIAS=["Segunda","Terça","Quarta","Quinta","Sexta","Sábado"];
-const CURTO=["Seg","Ter","Qua","Qui","Sex","Sáb"];
+const DIAS=["Segunda","Terça","Quarta","Quinta","Sexta","Sábado","Domingo"];
+const CURTO=["Seg","Ter","Qua","Qui","Sex","Sáb","Dom"];
+const COR_TRAB="#64748b";
 const MESES=["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
 const CORES=["#2f7de1","#e0533d","#22a06b","#9b5de5","#e3a21a","#e05a9c","#1fb3c9","#7a8b3a"];
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const mins=t=>{const [h,m]=String(t).split(":").map(Number);return h*60+(m||0)};
 const nomes=[...new Set(aulas.map(a=>a.nome))];
-const cor=n=>CORES[nomes.indexOf(n)%CORES.length]||CORES[0];
+const cor=n=>n==="Trabalho"?COR_TRAB:CORES[nomes.filter(x=>x!=="Trabalho").indexOf(n)%CORES.length]||CORES[0];
 const doDia=(s,d)=>(s?s.aulas:[]).filter(a=>+a.dia===d).sort((a,b)=>mins(a.ini)-mins(b.ini));
 const curtoData=d=>`${d.getDate()} ${MESES[d.getMonth()]}`;
-const info=a=>`${esc(a.tipo)} · ${esc(a.turma)}${a.sala?" · Sala "+esc(a.sala):""}${a.prof?" · "+esc(a.prof):""}`;
+const info=a=>a.trabalho?`${esc(a.local||"Turno")}${a.pausa?" · pausa "+esc(a.pausa):""}`:`${esc(a.tipo)} · ${esc(a.turma)}${a.sala?" · Sala "+esc(a.sala):""}${a.prof?" · "+esc(a.prof):""}`;
 const vazio=`<div class="empty"><b>Horário ainda por preencher</b>Envia ao Claude um print do horário e ele preenche o ficheiro horario.js.</div>`;
-const temSab=aulas.some(a=>+a.dia===5),N=temSab?6:5;
-const hoje=()=>{const d=new Date().getDay();return d>=1&&d<=N?d-1:-1};
+const temSab=aulas.some(a=>+a.dia===5),N=temDom||aulas.some(a=>+a.dia===6)?7:temSab?6:5;
+const hoje=()=>{const i=(new Date().getDay()+6)%7;return i<N?i:-1};
+const nAulas=(s,i)=>doDia(s,i).filter(a=>!a.trabalho).length;
+const temTrab=(s,i)=>doDia(s,i).some(a=>a.trabalho);
 const agora=()=>{const n=new Date();return n.getHours()*60+n.getMinutes()};
 let dia=Math.max(0,hoje()),vista="hoje",semSel=0;
 // semanas mostradas no separador Horário: [esta, próxima]
@@ -136,7 +153,7 @@ function semanasVisiveis(){const k=refSeg();let i=SEM.findIndex(s=>s.inicio===k)
   return [SEM[i].inicio===k?SEM[i]:null, SEM[i].inicio===k?SEM[i+1]||null:SEM[i]]}
 function intervalo(s){return s?`${curtoData(s.d0)} – ${curtoData(somaDias(s.d0,N-1))}`:"sem dados"}
 
-function row(a,estado){return `<li class="row ${estado||""}"><div class="time">${esc(a.ini)}<small>até ${esc(a.fim)}</small></div><div class="cls" style="--c:${cor(a.nome)}"><b>${esc(a.nome)}</b><span>${info(a)}</span></div></li>`}
+function row(a,estado){return `<li class="row ${estado||""}${a.trabalho?" trab":""}"><div class="time">${esc(a.ini)}<small>até ${esc(a.fim)}</small></div><div class="cls" style="--c:${cor(a.nome)}"><b>${esc(a.nome)}</b><span>${info(a)}</span></div></li>`}
 
 function renderHoje(){
   const s=semDe(iso(segDe(new Date()))),d=hoje(),nm=agora(),l=d<0?[]:doDia(s,d);
@@ -158,8 +175,10 @@ function renderHorario(){
   if(!vis[semSel])semSel=vis[0]?0:1;
   $("#semsel").innerHTML=["Esta semana","Próxima"].map((t,i)=>`<button data-s="${i}" aria-pressed="${i===semSel}"${vis[i]?"":" disabled"}>${t}<small>${intervalo(vis[i])}</small></button>`).join("");
   const s=vis[semSel],atual=semSel===0&&!!vis[0],h=atual?hoje():-1;
-  $("#sub").textContent=s&&s.semana?"Semana de "+s.semana:"2.º ano + 1.º ano · Turma A";
-  $("#tabs").innerHTML=DIAS.slice(0,N).map((d,i)=>`<button class="tab${i===h?" today":""}" role="tab" aria-selected="${i===dia}" data-d="${i}">${CURTO[i]}${s?" "+somaDias(s.d0,i).getDate():""}<small>${doDia(s,i).length} aulas</small></button>`).join("");
+  $("#sub").textContent=!s?"2.º ano + 1.º ano · Turma A":N===7||!s.semana?"Semana de "+intervalo(s).replace(" – "," a "):"Semana de "+s.semana;
+  $("#tabs").className="tabs n"+N;
+  $("#tabs").innerHTML=DIAS.slice(0,N).map((d,i)=>`<button class="tab${i===h?" today":""}${temTrab(s,i)?" work":""}" role="tab" aria-selected="${i===dia}" data-d="${i}"><span>${CURTO[i]}</span>${s?`<b class="dn">${somaDias(s.d0,i).getDate()}</b>`:""}<small>${nAulas(s,i)} aula${nAulas(s,i)===1?"":"s"}</small></button>`).join("");
+  $("#legend").hidden=!TRAB.length;
   const l=doDia(s,dia),nm=agora();
   $("#dia-list").innerHTML=l.map(a=>row(a,dia===h&&nm>=mins(a.ini)&&nm<mins(a.fim)?"live":"")).join("")||(!aulas.length?vazio:s?`<li class="empty"><b>Sem aulas</b>${DIAS[dia]}, ${curtoData(somaDias(s.d0,dia))}: livre.</li>`:`<li class="empty"><b>Sem dados</b>Esta semana ainda não foi carregada.</li>`);
 }
