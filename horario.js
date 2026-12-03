@@ -13,12 +13,12 @@ window.HORARIO = {
   ],
   avaliacoes: [
     { cadeira: "Administração de Sistemas", tipo: "Teste", data: "2026-12-04", hora: "09:00", sala: "L.3.8" },
-    { cadeira: "Álgebra Linear e Geometria Analítica", tipo: "Teste prático", data: "2026-12-09", hora: "09:00", sala: "", aviso: "Não há aula de Álgebra Linear e Geometria Analítica neste dia (semana: qui 11:30–13:30)" },
-    { cadeira: "Programação 2", tipo: "Teste", data: "2026-12-18", hora: "09:00", sala: "", aviso: "Às 09:00 não há aula de Programação 2 (nesse dia: 13:30–15:00)" },
-    { cadeira: "Redes", tipo: "Teste", data: "2027-01-05", hora: "09:00", sala: "", aviso: "Cadeira por confirmar: não está nas cadeiras do horário" },
-    { cadeira: "Programação 2", tipo: "Entrega", data: "2027-01-05", hora: "09:00", sala: "" },
-    { cadeira: "Sistemas Embebidos", tipo: "Teste", data: "2027-01-11", hora: "09:00", sala: "", aviso: "Às 09:00 não há aula de Sistemas Embebidos (nesse dia: 16:30–18:00)" },
-    { cadeira: "Álgebra Linear e Geometria Analítica", tipo: "Teste", data: "2027-01-13", hora: "09:00", sala: "", aviso: "Não há aula de Álgebra Linear e Geometria Analítica neste dia (semana: ter 14:00–16:00, qui 11:30–13:30)" },
+    { cadeira: "Álgebra Linear e Geometria Analítica", tipo: "Teste prático", data: "2026-12-09", hora: "", sala: "", aviso: "Não há aula de Álgebra Linear e Geometria Analítica neste dia — confirma a data (aulas nessa semana: qui 11:30–13:30)" },
+    { cadeira: "Programação 2", tipo: "Teste", data: "2026-12-18", hora: "13:30", sala: "S.3.3" },
+    { cadeira: "Redes", tipo: "Teste", data: "2027-01-05", hora: "", sala: "", aviso: "Cadeira por confirmar: não está nas cadeiras do horário" },
+    { cadeira: "Programação 2", tipo: "Entrega", data: "2027-01-05", hora: "", sala: "" },
+    { cadeira: "Sistemas Embebidos", tipo: "Teste", data: "2027-01-11", hora: "16:30", sala: "L.3.4" },
+    { cadeira: "Álgebra Linear e Geometria Analítica", tipo: "Teste", data: "2027-01-13", hora: "", sala: "", aviso: "Não há aula de Álgebra Linear e Geometria Analítica neste dia — confirma a data (aulas nessa semana: ter 14:00–16:00, qui 11:30–13:30)" },
     { cadeira: "Administração de Sistemas", tipo: "Teste", data: "2027-01-15", hora: "09:00", sala: "L.3.8" },
   ]
 };
