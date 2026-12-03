@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>O Meu Horário</title>
+<meta name="theme-color" content="#1d4a37">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Horário">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f3ee,#0f1512);--ink:light-dark(#141a17,#eef1ee);--muted:light-dark(#5b6560,#a3ada8);--band:#1d4a37;--bandink:#f4f1e6;--acc:#f2b33d;--card:light-dark(#fff,#18201c);--line:light-dark(#dedcd4,#2a332e)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif;overflow-x:clip;display:flex;flex-direction:column}
+.pad{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+header{background:var(--band);color:var(--bandink);padding-top:calc(env(safe-area-inset-top) + 14px);padding-bottom:16px;flex:none}
+h1{font-size:30px;line-height:1.05;letter-spacing:-.02em;margin:0;font-weight:800}
+.sub{opacity:.8;margin:2px 0 0;font-size:15px}
+main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-top:14px;padding-bottom:24px}
+section[hidden]{display:none}
+.now{background:var(--band);color:var(--bandink);border-radius:18px;padding:18px;display:grid;gap:6px}
+.lbl{font-size:13px;color:var(--acc);font-weight:600}
+.nm{font-size:26px;font-weight:800;line-height:1.1;letter-spacing:-.01em}
+.meta{opacity:.85;font-size:15px}
+.rail{height:8px;border-radius:4px;background:rgba(244,241,230,.18);overflow:hidden;margin-top:6px}
+.rail i{display:block;height:100%;background:var(--acc)}
+h2{font-size:19px;margin:22px 0 6px;letter-spacing:-.01em}
+.list{list-style:none;margin:0;padding:0}
+.row{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:14px;padding:13px 0;border-bottom:1px solid var(--line)}
+.time{font-weight:800;font-size:21px;font-variant-numeric:tabular-nums;white-space:nowrap;line-height:1.1}
+.time small{display:block;font-size:14px;font-weight:400;color:var(--muted)}
+.cls{border-left:5px solid var(--c);padding-left:12px;display:grid;gap:1px}
+.cls b{font-size:17px;line-height:1.25}
+.cls span{color:var(--muted);font-size:15px}
+.row.live .time{color:#c98a12}
+.row.done{opacity:.5}
+.tabs{display:flex;gap:6px;margin-bottom:6px}
+.tab{flex:1;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;min-height:52px;font:inherit;line-height:1.1;display:grid;place-items:center;padding:6px 0}
+.tab small{font-size:12px;color:var(--muted)}
+.tab[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tab[aria-selected=true] small{color:inherit;opacity:.75}
+.tab.today:not([aria-selected=true]){border-color:var(--acc);border-width:2px}
+.ev{display:grid;grid-template-columns:58px minmax(0,1fr);gap:14px;padding:13px 0;border-bottom:1px solid var(--line);align-items:center}
+.cal{background:var(--card);border:1px solid var(--line);border-radius:12px;text-align:center;padding:6px 0;line-height:1.1}
+.cal b{display:block;font-size:22px}
+.cal small{font-size:12px;color:var(--muted);text-transform:lowercase}
+.ev .cnt{font-size:13px;color:#c98a12;font-weight:600}
+.empty{background:var(--card);border:1px dashed var(--line);border-radius:16px;padding:22px;color:var(--muted);text-align:center;margin-top:8px}
+.empty b{display:block;color:var(--ink);font-size:18px;margin-bottom:4px}
+nav{flex:none;display:grid;grid-template-columns:repeat(3,1fr);background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav button{background:none;border:0;font:inherit;font-size:12px;color:var(--muted);padding:8px 0 6px;display:grid;justify-items:center;gap:2px;min-height:56px}
+nav svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+nav button[aria-current=true]{color:var(--band)}
+@media(prefers-color-scheme:dark){nav button[aria-current=true]{color:var(--acc)}}
+.wrap{max-width:640px;margin:0 auto}
+</style>
+</head>
+<body>
+<header class="pad"><div class="wrap">
+  <h1 id="title">Hoje</h1>
+  <p class="sub" id="sub">2.º ano · Turma A + 1.º ano · Turma B</p>
+</div></header>
+
+<main class="pad"><div class="wrap">
+  <section id="v-hoje">
+    <div class="now" id="now"></div>
+    <h2 id="hoje-h">Aulas de hoje</h2>
+    <ul class="list" id="hoje-list"></ul>
+  </section>
+  <section id="v-horario" hidden>
+    <div class="tabs" id="tabs" role="tablist"></div>
+    <ul class="list" id="dia-list"></ul>
+  </section>
+  <section id="v-aval" hidden>
+    <ul class="list" id="aval-list"></ul>
+  </section>
+</div></main>
+
+<nav>
+  <button data-v="hoje" aria-current="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Hoje</button>
+  <button data-v="horario"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Horário</button>
+  <button data-v="aval"><svg viewBox="0 0 24 24"><path d="M9 4h6v3H9zM7 5H5v16h14V5h-2"/><path d="M9 13l2 2 4-4"/></svg>Avaliações</button>
+</nav>
+
+<script src="horario.js"></script>
+<script>
+{
+const H=window.HORARIO||{aulas:[],avaliacoes:[]};
+const aulas=(H.aulas||[]).slice();
+const aval=(H.avaliacoes||[]).slice();
+const DIAS=["Segunda","Terça","Quarta","Quinta","Sexta","Sábado"];
+const CURTO=["Seg","Ter","Qua","Qui","Sex","Sáb"];
+const MESES=["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
+const CORES=["#2f7de1","#e0533d","#22a06b","#9b5de5","#e3a21a","#e05a9c","#1fb3c9","#7a8b3a"];
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const mins=t=>{const [h,m]=String(t).split(":").map(Number);return h*60+(m||0)};
+const nomes=[...new Set(aulas.map(a=>a.nome))];
+const cor=n=>CORES[nomes.indexOf(n)%CORES.length]||CORES[0];
+const doDia=d=>aulas.filter(a=>+a.dia===d).sort((a,b)=>mins(a.ini)-mins(b.ini));
+const info=a=>`${esc(a.tipo)} · ${esc(a.turma)}${a.sala?" · Sala "+esc(a.sala):""}${a.prof?" · "+esc(a.prof):""}`;
+const vazio=`<div class="empty"><b>Horário ainda por preencher</b>Envia ao Claude um print do horário e ele preenche o ficheiro horario.js.</div>`;
+const temSab=aulas.some(a=>+a.dia===5),N=temSab?6:5;
+const hoje=()=>{const d=new Date().getDay();return d>=1&&d<=N?d-1:-1};
+const agora=()=>{const n=new Date();return n.getHours()*60+n.getMinutes()};
+let dia=Math.max(0,hoje()),vista="hoje";
+
+function row(a,estado){return `<li class="row ${estado||""}"><div class="time">${esc(a.ini)}<small>até ${esc(a.fim)}</small></div><div class="cls" style="--c:${cor(a.nome)}"><b>${esc(a.nome)}</b><span>${info(a)}</span></div></li>`}
+
+function renderHoje(){
+  const d=hoje(),nm=agora(),l=d<0?[]:doDia(d);
+  const cur=l.find(a=>nm>=mins(a.ini)&&nm<mins(a.fim)),prox=l.find(a=>mins(a.ini)>nm);
+  const el=$("#now");
+  if(!aulas.length){el.innerHTML=`<span class="lbl">Bem-vindo</span><span class="nm">Sem aulas carregadas</span><span class="meta">Assim que o horário for preenchido, aparece aqui a próxima aula.</span>`}
+  else if(cur){const p=Math.round((nm-mins(cur.ini))/(mins(cur.fim)-mins(cur.ini))*100);
+    el.innerHTML=`<span class="lbl">Agora · termina às ${esc(cur.fim)}</span><span class="nm">${esc(cur.nome)}</span><span class="meta">${info(cur)}</span><div class="rail"><i style="width:${p}%"></i></div>${prox?`<span class="meta">A seguir: ${esc(prox.nome)} às ${esc(prox.ini)}</span>`:""}`}
+  else if(prox){const f=mins(prox.ini)-nm;
+    el.innerHTML=`<span class="lbl">A seguir · daqui a ${f>=60?Math.floor(f/60)+" h "+(f%60?f%60+" min":""):f+" min"}</span><span class="nm">${esc(prox.nome)}</span><span class="meta">${esc(prox.ini)}–${esc(prox.fim)} · ${info(prox)}</span>`}
+  else{let nd=null;const base=new Date().getDay()-1;for(let k=1;k<=7&&!nd;k++){const di=((base+k)%7+7)%7;if(di<N&&doDia(di).length)nd=[di,doDia(di)[0]]}
+    el.innerHTML=nd?`<span class="lbl">Hoje já não há aulas · próxima: ${DIAS[nd[0]]}</span><span class="nm">${esc(nd[1].nome)}</span><span class="meta">${esc(nd[1].ini)}–${esc(nd[1].fim)} · ${info(nd[1])}</span>`:`<span class="lbl">Sem aulas</span>`}
+  $("#hoje-h").hidden=!l.length;
+  $("#hoje-list").innerHTML=l.map(a=>row(a,nm>=mins(a.fim)?"done":nm>=mins(a.ini)?"live":"")).join("")||(aulas.length?`<li class="empty"><b>Dia livre</b>Não tens aulas hoje.</li>`:vazio);
+}
+function renderHorario(){
+  const h=hoje();
+  $("#tabs").innerHTML=DIAS.slice(0,N).map((d,i)=>`<button class="tab${i===h?" today":""}" role="tab" aria-selected="${i===dia}" data-d="${i}">${CURTO[i]}<small>${doDia(i).length} aulas</small></button>`).join("");
+  const l=doDia(dia),nm=agora();
+  $("#dia-list").innerHTML=l.map(a=>row(a,dia===h&&nm>=mins(a.ini)&&nm<mins(a.fim)?"live":"")).join("")||(aulas.length?`<li class="empty"><b>Sem aulas</b>${DIAS[dia]} livre.</li>`:vazio);
+}
+function renderAval(){
+  const hj=new Date();hj.setHours(0,0,0,0);
+  const l=aval.map(e=>({...e,d:new Date(e.data+"T00:00")})).filter(e=>!isNaN(e.d)&&e.d>=hj).sort((a,b)=>a.d-b.d);
+  $("#aval-list").innerHTML=l.map(e=>{const dd=Math.round((e.d-hj)/864e5);
+    return `<li class="ev"><div class="cal"><b>${e.d.getDate()}</b><small>${MESES[e.d.getMonth()]}</small></div><div class="cls" style="--c:${cor(e.cadeira)}"><span class="cnt">${dd===0?"Hoje":dd===1?"Amanhã":"Daqui a "+dd+" dias"}</span><b>${esc(e.tipo)} · ${esc(e.cadeira)}</b><span>${e.hora?esc(e.hora):""}${e.sala?" · Sala "+esc(e.sala):""}</span></div></li>`}).join("")
+    ||`<div class="empty"><b>Sem avaliações marcadas</b>Envia ao Claude as datas dos testes e exames para aparecerem aqui.</div>`;
+}
+const TIT={hoje:"Hoje",horario:"Horário",aval:"Avaliações"};
+function show(v){
+  vista=v;
+  for(const s of ["hoje","horario","aval"])$("#v-"+s).hidden=s!==v;
+  document.querySelectorAll("nav button").forEach(b=>b.setAttribute("aria-current",b.dataset.v===v));
+  $("#title").textContent=TIT[v];
+  const n=new Date();
+  $("#sub").textContent=v==="hoje"?n.toLocaleDateString("pt-PT",{weekday:"long",day:"numeric",month:"long"}):v==="horario"?(H.semana?"Semana de "+H.semana:"2.º ano · Turma A + 1.º ano · Turma B"):"Testes, exames e entregas";
+  render();
+}
+function render(){if(vista==="hoje")renderHoje();else if(vista==="horario")renderHorario();else renderAval()}
+document.querySelector("nav").addEventListener("click",e=>{const b=e.target.closest("button");if(b)show(b.dataset.v)});
+$("#tabs").addEventListener("click",e=>{const b=e.target.closest(".tab");if(b){dia=+b.dataset.d;renderHorario()}});
+show("hoje");
+setInterval(render,30000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)show(vista)});
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+}
+</script>
+</body>
+</html>
