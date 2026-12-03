@@ -1,0 +1,67 @@
+[
+ {
+  "id": "a1",
+  "sigla": "ADMSIS",
+  "tipo": "Teste",
+  "data": "2026-12-04",
+  "hora": "",
+  "sala": ""
+ },
+ {
+  "id": "a2",
+  "sigla": "ALGA",
+  "tipo": "Teste prático",
+  "data": "2026-12-09",
+  "hora": "",
+  "sala": ""
+ },
+ {
+  "id": "a3",
+  "sigla": "PROG2",
+  "tipo": "Teste",
+  "data": "2026-12-18",
+  "hora": "",
+  "sala": ""
+ },
+ {
+  "id": "a4",
+  "sigla": "",
+  "tipo": "Teste",
+  "data": "2027-01-05",
+  "hora": "",
+  "sala": "",
+  "cadeira": "Redes"
+ },
+ {
+  "id": "a5",
+  "sigla": "PROG2",
+  "tipo": "Entrega",
+  "data": "2027-01-05",
+  "hora": "",
+  "sala": ""
+ },
+ {
+  "id": "a6",
+  "sigla": "SISEMB",
+  "tipo": "Teste",
+  "data": "2027-01-11",
+  "hora": "",
+  "sala": ""
+ },
+ {
+  "id": "a7",
+  "sigla": "ALGA",
+  "tipo": "Teste",
+  "data": "2027-01-13",
+  "hora": "",
+  "sala": ""
+ },
+ {
+  "id": "a8",
+  "sigla": "ADMSIS",
+  "tipo": "Teste",
+  "data": "2027-01-15",
+  "hora": "",
+  "sala": ""
+ }
+]

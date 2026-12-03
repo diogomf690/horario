@@ -22,7 +22,7 @@ header{background:var(--band);color:var(--bandink);padding-top:calc(env(safe-are
 h1{font-size:30px;line-height:1.05;letter-spacing:-.02em;margin:0;font-weight:800}
 .sub{opacity:.8;margin:2px 0 0;font-size:15px}
 main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-top:14px;padding-bottom:24px}
-section[hidden]{display:none}
+section[hidden],[hidden]{display:none!important}
 .now{background:var(--band);color:var(--bandink);border-radius:18px;padding:18px;display:grid;gap:6px}
 .lbl{font-size:13px;color:var(--acc);font-weight:600}
 .nm{font-size:26px;font-weight:800;line-height:1.1;letter-spacing:-.01em}
@@ -73,6 +73,28 @@ nav svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stro
 nav button[aria-current=true]{color:var(--band)}
 @media(prefers-color-scheme:dark){nav button[aria-current=true]{color:var(--acc)}}
 .wrap{max-width:640px;margin:0 auto}
+.avbar{display:flex;gap:8px;margin-bottom:4px}
+.addbtn{flex:1;min-height:48px;border:0;border-radius:12px;background:var(--band);color:var(--bandink);font:inherit;font-weight:700}
+.cfgbtn{width:48px;min-height:48px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font-size:20px}
+.avst{font-size:13px;color:var(--muted);margin:4px 0 2px}
+.ev[data-id]{cursor:pointer}
+.ev .nota{color:var(--muted);font-size:13px}
+dialog{border:0;border-radius:18px;padding:0;width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 24px);background:var(--card);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.4)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog form{padding:18px;display:grid;gap:12px}
+dialog h3{margin:0;font-size:20px}
+dialog label{display:grid;gap:4px;font-size:14px;font-weight:600}
+dialog label small{font-weight:400;color:var(--muted)}
+dialog input,dialog select{font:inherit;font-size:16px;font-weight:400;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%;min-height:44px}
+.hint{font-size:13px;color:var(--muted);margin:0;padding-left:0}
+ol.hint{padding-left:18px;display:grid;gap:4px}
+.ferr{color:light-dark(#b42318,#ff8a7a);font-size:14px;margin:0}
+.fbtn{display:flex;gap:8px;align-items:center}.fbtn span{flex:1}
+.fbtn button{font:inherit;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.fbtn .primary{background:var(--band);color:var(--bandink);border-color:var(--band);font-weight:700}
+.fbtn .danger{color:#d93b2b;border-color:transparent;background:none;padding:0 6px}
+.fbtn button:disabled{opacity:.5}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(80px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;max-width:calc(100vw - 32px);z-index:10;text-align:center}
 </style>
 </head>
 <body>
@@ -94,6 +116,8 @@ nav button[aria-current=true]{color:var(--band)}
     <ul class="list" id="dia-list"></ul>
   </section>
   <section id="v-aval" hidden>
+    <div class="avbar"><button id="av-add" class="addbtn" type="button">+ Adicionar</button><button id="av-cfg" class="cfgbtn" type="button" aria-label="Configurar edição">⚙︎</button></div>
+    <p class="avst" id="av-st"></p>
     <ul class="list" id="aval-list"></ul>
   </section>
 </div></main>
@@ -103,6 +127,38 @@ nav button[aria-current=true]{color:var(--band)}
   <button data-v="horario"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Horário</button>
   <button data-v="aval"><svg viewBox="0 0 24 24"><path d="M9 4h6v3H9zM7 5H5v16h14V5h-2"/><path d="M9 13l2 2 4-4"/></svg>Avaliações</button>
 </nav>
+
+<dialog id="dlg-av">
+  <form id="f-av" method="dialog">
+    <h3 id="f-tit">Nova avaliação</h3>
+    <label>Cadeira<select id="f-sigla"></select></label>
+    <label id="f-outra-l" hidden>Nome da cadeira<input id="f-outra" type="text" autocomplete="off"></label>
+    <label>Tipo<input id="f-tipo" type="text" list="tipos" required autocomplete="off"></label>
+    <datalist id="tipos"><option value="Teste"><option value="Teste prático"><option value="Exame"><option value="Frequência"><option value="Mini-teste"><option value="Entrega"><option value="Apresentação"></datalist>
+    <label>Data<input id="f-data" type="date" required></label>
+    <label>Hora <small>(vazio = hora da aula nesse dia)</small><input id="f-hora" type="time"></label>
+    <label>Sala <small>(vazio = sala da aula)</small><input id="f-sala" type="text" autocomplete="off"></label>
+    <p class="ferr" id="f-err" hidden></p>
+    <div class="fbtn"><button type="button" id="f-del" class="danger">Apagar</button><span></span><button type="button" id="f-cancel">Cancelar</button><button type="submit" id="f-ok" class="primary">Guardar</button></div>
+  </form>
+</dialog>
+<dialog id="dlg-cfg">
+  <form id="f-cfg" method="dialog">
+    <h3>Editar avaliações neste dispositivo</h3>
+    <p class="hint" id="cfg-msg">Para gravar alterações, a app precisa de uma chave do GitHub que só dá acesso a este repositório. Fica guardada apenas neste dispositivo.</p>
+    <ol class="hint">
+      <li>No GitHub (com sessão iniciada) abre <b>Settings → Developer settings → Fine-grained tokens → Generate new token</b> (ou github.com/settings/personal-access-tokens/new).</li>
+      <li>Nome: <b>app horário</b>. Expiração: a que quiseres (ex.: 1 ano).</li>
+      <li>Repository access: <b>Only select repositories</b> → <b id="cfg-repo">horario</b>.</li>
+      <li>Permissions → Repository permissions → <b>Contents: Read and write</b>.</li>
+      <li><b>Generate token</b>, copia e cola aqui:</li>
+    </ol>
+    <label>Chave<input id="cfg-tok" type="password" autocomplete="off" placeholder="github_pat_…"></label>
+    <p class="ferr" id="cfg-err" hidden></p>
+    <div class="fbtn"><button type="button" id="cfg-rm" class="danger">Remover</button><span></span><button type="button" id="cfg-close">Fechar</button><button type="submit" class="primary" id="cfg-ok">Guardar</button></div>
+  </form>
+</dialog>
+<div class="toast" id="toast" hidden></div>
 
 <script src="horario.js"></script>
 <script>
@@ -182,13 +238,124 @@ function renderHorario(){
   const l=doDia(s,dia),nm=agora();
   $("#dia-list").innerHTML=l.map(a=>row(a,dia===h&&nm>=mins(a.ini)&&nm<mins(a.fim)?"live":"")).join("")||(!aulas.length?vazio:s?`<li class="empty"><b>Sem aulas</b>${DIAS[dia]}, ${curtoData(somaDias(s.d0,dia))}: livre.</li>`:`<li class="empty"><b>Sem dados</b>Esta semana ainda não foi carregada.</li>`);
 }
-function renderAval(){
-  const hj=new Date();hj.setHours(0,0,0,0);
-  const l=aval.map(e=>({...e,d:new Date(e.data+"T00:00")})).filter(e=>!isNaN(e.d)&&e.d>=hj).sort((a,b)=>a.d-b.d);
-  $("#aval-list").innerHTML=l.map(e=>{const dd=Math.round((e.d-hj)/864e5);
-    return `<li class="ev${e.aviso?" alerta":""}"><div class="cal"><b>${e.d.getDate()}</b><small>${MESES[e.d.getMonth()]}</small></div><div class="cls" style="--c:${e.aviso?"#d93b2b":cor(e.cadeira)}"><span class="cnt">${dd===0?"Hoje":dd===1?"Amanhã":"Daqui a "+dd+" dias"}</span><b>${esc(e.tipo)} · ${esc(e.cadeira)}</b><span>${e.hora?esc(e.hora):""}${e.sala?" · Sala "+esc(e.sala):""}</span>${e.aviso?`<span class="avs">⚠ ${esc(e.aviso)}</span>`:""}</div></li>`}).join("")
-    ||`<div class="empty"><b>Sem avaliações marcadas</b>Envia ao Claude as datas dos testes e exames para aparecerem aqui.</div>`;
+// ---------- Avaliações: lidas de avaliacoes.json, verificadas com o calendário de aulas, editáveis
+const CAD=Array.isArray(H.cadeiras)?H.cadeiras:[];
+const CAL=H.calendario&&Array.isArray(H.calendario.aulas)?H.calendario:null;
+const GH=(()=>{const gh=location.hostname.endsWith(".github.io");const o=gh?location.hostname.split(".")[0]:"diogomf690";
+  const r=gh?(location.pathname.split("/").filter(Boolean)[0]||"horario"):"horario";
+  return {repo:`${o}/${r}`,api:`https://api.github.com/repos/${o}/${r}/contents/avaliacoes.json`}})();
+const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
+const dec=b=>new TextDecoder().decode(Uint8Array.from(atob(b.replace(/\s/g,"")),c=>c.charCodeAt(0)));
+const enc=s=>{let x="";for(const b of new TextEncoder().encode(s))x+=String.fromCharCode(b);return btoa(x)};
+let AV=null,avErro="";
+const ghHdr=t=>({Authorization:"Bearer "+t,Accept:"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28"});
+async function lerGH(t){
+  const r=await fetch(GH.api+"?ref=main&_="+Date.now(),{headers:ghHdr(t),cache:"no-store"});
+  if(r.status===401||r.status===403)throw new Error("A chave do GitHub não é válida, expirou ou não tem permissão (Contents: Read and write).");
+  if(r.status===404)return {lista:[],sha:null};
+  if(!r.ok)throw new Error("GitHub respondeu "+r.status);
+  const j=await r.json();const l=JSON.parse(dec(j.content));return {lista:Array.isArray(l)?l:[],sha:j.sha};
 }
+async function carregarAv(){
+  const t=ls.get("gh-token");avErro="";
+  try{
+    if(t){AV=(await lerGH(t)).lista}
+    else{const r=await fetch("avaliacoes.json",{cache:"no-cache"});if(!r.ok)throw new Error("sem avaliacoes.json");const l=await r.json();AV=Array.isArray(l)?l:[]}
+  }catch(e){avErro=t?String(e.message||e):"";
+    if(t){try{const r=await fetch("avaliacoes.json",{cache:"no-cache"});if(r.ok)AV=await r.json()}catch(_){}}}
+  if(vista==="aval")renderAval();
+}
+const prat=t=>/pr[aá]t/i.test(t||"");
+const diaCurto=s=>CURTO[(new Date(s+"T00:00").getDay()+6)%7].toLowerCase();
+function semanaTxt(a){const s=segDe(new Date(a.data+"T00:00")),i0=iso(s),i1=iso(somaDias(s,6));
+  const l=CAL.aulas.filter(x=>x[0]===a.sigla&&x[1]>=i0&&x[1]<=i1);
+  return l.length?` (aulas nessa semana: ${l.map(x=>diaCurto(x[1])+" "+x[2]+"–"+x[3]).join(", ")})`:" (sem aulas nessa semana)"}
+function verificar(a){
+  const c=CAD.find(x=>x.sigla===a.sigla);
+  const r={...a,cadeira:c?c.nome:(a.cadeira||a.sigla||"Sem cadeira"),hora:a.hora||"",sala:a.sala||"",aviso:"",nota:""};
+  if(!c){r.aviso="Cadeira por confirmar: toca para escolher a cadeira";return r}
+  if(/entrega/i.test(a.tipo||""))return r;
+  if(!CAL||a.data<CAL.desde||a.data>CAL.ate){r.nota="Horário desta data ainda não disponível";return r}
+  const dia=CAL.aulas.filter(x=>x[0]===a.sigla&&x[1]===a.data).map(x=>({ini:x[2],fim:x[3],tipo:x[4],sala:x[5]}));
+  if(!a.hora){
+    if(dia.length){const p=dia.filter(x=>(x.tipo==="PL")===prat(a.tipo)),au=(p.length?p:dia)[0];r.hora=au.ini;r.sala=r.sala||au.sala;r.nota="Na aula "+au.tipo}
+    else r.aviso=`Não há aula de ${r.cadeira} neste dia — confirma a data`+semanaTxt(a);
+    return r}
+  const dentro=dia.find(x=>x.ini<=a.hora&&a.hora<x.fim);
+  if(dentro)r.sala=r.sala||dentro.sala;
+  else if(dia.length)r.aviso=`Às ${a.hora} não há aula de ${r.cadeira} (nesse dia: ${dia.map(x=>x.ini+"–"+x.fim).join(", ")})`;
+  else r.aviso=`Não há aula de ${r.cadeira} neste dia — confirma a data`+semanaTxt(a);
+  return r}
+function renderAval(){
+  const hj=new Date();hj.setHours(0,0,0,0);const t=ls.get("gh-token");
+  const fonte=AV?AV.filter(a=>a&&a.data).map(verificar):aval.map(e=>({...e}));
+  const l=fonte.map(e=>({...e,d:new Date(e.data+"T00:00")})).filter(e=>!isNaN(e.d)&&e.d>=hj).sort((a,b)=>a.d-b.d||String(a.hora).localeCompare(String(b.hora)));
+  $("#av-st").textContent=avErro?"⚠ "+avErro:t?"Edição ligada neste dispositivo · toca numa avaliação para a mudar":"Só leitura · toca em ⚙︎ para poder adicionar e mudar avaliações";
+  $("#aval-list").innerHTML=l.map(e=>{const dd=Math.round((e.d-hj)/864e5);
+    return `<li class="ev${e.aviso?" alerta":""}"${AV&&e.id?` data-id="${esc(e.id)}"`:""}><div class="cal"><b>${e.d.getDate()}</b><small>${MESES[e.d.getMonth()]}</small></div><div class="cls" style="--c:${e.aviso?"#d93b2b":cor(e.cadeira)}"><span class="cnt">${dd===0?"Hoje":dd===1?"Amanhã":"Daqui a "+dd+" dias"}</span><b>${esc(e.tipo)} · ${esc(e.cadeira)}</b><span>${e.hora?esc(e.hora):"Hora por definir"}${e.sala?" · Sala "+esc(e.sala):""}</span>${e.nota?`<span class="nota">${esc(e.nota)}</span>`:""}${e.aviso?`<span class="avs">⚠ ${esc(e.aviso)}</span>`:""}</div></li>`}).join("")
+    ||`<div class="empty"><b>Sem avaliações marcadas</b>Toca em “+ Adicionar” para marcar um teste.</div>`;
+}
+function toast(m){const el=$("#toast");el.textContent=m;el.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>el.hidden=true,3500)}
+function abrirCfg(paraEditar){
+  $("#cfg-repo").textContent=GH.repo;$("#cfg-tok").value="";$("#cfg-err").hidden=true;
+  $("#cfg-msg").textContent=(paraEditar?"Para adicionar ou mudar avaliações, liga primeiro a edição. ":"")+"A app precisa de uma chave do GitHub que só dá acesso a este repositório. Fica guardada apenas neste dispositivo.";
+  $("#cfg-rm").hidden=!ls.get("gh-token");$("#dlg-cfg").showModal()}
+let edId=null;
+function abrirEditor(id){
+  if(!ls.get("gh-token")){abrirCfg(true);return}
+  if(!AV){toast("Ainda a carregar as avaliações…");carregarAv();return}
+  const a=id?AV.find(x=>x.id===id):null;if(id&&!a){toast("Esta avaliação já não existe.");return}
+  edId=id;const sig=a?a.sigla:(CAD[0]?CAD[0].sigla:"");const conhecida=CAD.some(c=>c.sigla===sig);
+  $("#f-tit").textContent=a?"Mudar avaliação":"Nova avaliação";
+  $("#f-sigla").innerHTML=CAD.map(c=>`<option value="${esc(c.sigla)}">${esc(c.nome)} (${esc(c.turma)})</option>`).join("")+`<option value="">Outra…</option>`;
+  $("#f-sigla").value=conhecida?sig:"";$("#f-outra").value=a&&!conhecida?(a.cadeira||a.sigla||""):"";$("#f-outra-l").hidden=conhecida;
+  $("#f-tipo").value=a?a.tipo:"Teste";$("#f-data").value=a?a.data:iso(new Date());$("#f-hora").value=a?a.hora||"":"";$("#f-sala").value=a?a.sala||"":"";
+  $("#f-del").hidden=!a;$("#f-err").hidden=true;$("#dlg-av").showModal()}
+async function gravar(muda,msg){
+  const t=ls.get("gh-token");
+  for(let k=0;k<3;k++){
+    const {lista,sha}=await lerGH(t);const nova=muda(lista.slice()).sort((a,b)=>(a.data+(a.hora||"")).localeCompare(b.data+(b.hora||"")));
+    const body={message:msg,content:enc(JSON.stringify(nova,null,1)+"\n"),branch:"main"};if(sha)body.sha=sha;
+    const r=await fetch(GH.api,{method:"PUT",headers:{...ghHdr(t),"Content-Type":"application/json"},body:JSON.stringify(body)});
+    if(r.ok){AV=nova;renderAval();return}
+    if(r.status===409||r.status===422)continue; // alguém gravou entretanto: lê de novo e repete
+    if(r.status===401||r.status===403)throw new Error("A chave do GitHub não tem permissão para gravar (Contents: Read and write).");
+    throw new Error("GitHub respondeu "+r.status);
+  }
+  throw new Error("Não consegui gravar (conflito). Tenta outra vez.");
+}
+$("#f-sigla").addEventListener("change",()=>{$("#f-outra-l").hidden=$("#f-sigla").value!==""});
+$("#f-cancel").addEventListener("click",()=>$("#dlg-av").close());
+$("#f-av").addEventListener("submit",async e=>{e.preventDefault();
+  const sig=$("#f-sigla").value,outra=$("#f-outra").value.trim(),tipo=$("#f-tipo").value.trim(),data=$("#f-data").value,hora=$("#f-hora").value,sala=$("#f-sala").value.trim();
+  const err=m=>{$("#f-err").textContent=m;$("#f-err").hidden=false};
+  if(!sig&&!outra)return err("Escolhe a cadeira ou escreve o nome.");
+  if(!tipo)return err("Escreve o tipo (ex.: Teste).");
+  if(!/^\d{4}-\d\d-\d\d$/.test(data))return err("Escolhe a data.");
+  const item={id:edId||"a"+Date.now().toString(36),sigla:sig,tipo,data,hora,sala};if(!sig)item.cadeira=outra;
+  $("#f-ok").disabled=true;$("#f-ok").textContent="A gravar…";
+  try{await gravar(l=>l.filter(x=>x.id!==item.id).concat([item]),`App: ${edId?"muda":"adiciona"} ${tipo} ${sig||outra} ${data}`);
+    $("#dlg-av").close();toast("Guardado ✓ Nos outros dispositivos aparece em ~1 minuto.")}
+  catch(x){err(String(x.message||x))}
+  finally{$("#f-ok").disabled=false;$("#f-ok").textContent="Guardar"}});
+$("#f-del").addEventListener("click",async()=>{if(!edId||!confirm("Apagar esta avaliação?"))return;
+  $("#f-del").disabled=true;
+  try{await gravar(l=>l.filter(x=>x.id!==edId),"App: apaga avaliação "+edId);$("#dlg-av").close();toast("Apagada ✓")}
+  catch(x){$("#f-err").textContent=String(x.message||x);$("#f-err").hidden=false}
+  finally{$("#f-del").disabled=false}});
+$("#av-add").addEventListener("click",()=>abrirEditor(null));
+$("#av-cfg").addEventListener("click",()=>abrirCfg(false));
+$("#aval-list").addEventListener("click",e=>{const li=e.target.closest(".ev[data-id]");if(li)abrirEditor(li.dataset.id)});
+$("#cfg-close").addEventListener("click",()=>$("#dlg-cfg").close());
+$("#cfg-rm").addEventListener("click",()=>{ls.set("gh-token",null);$("#dlg-cfg").close();toast("Edição desligada neste dispositivo.");carregarAv()});
+$("#f-cfg").addEventListener("submit",async e=>{e.preventDefault();const t=$("#cfg-tok").value.trim();
+  const err=m=>{$("#cfg-err").textContent=m;$("#cfg-err").hidden=false};
+  if(!t)return err("Cola a chave.");
+  $("#cfg-ok").disabled=true;$("#cfg-ok").textContent="A verificar…";
+  try{await lerGH(t);ls.set("gh-token",t);if(ls.get("gh-token")!==t)throw new Error("Este navegador não deixou guardar a chave (modo privado?).");
+    $("#dlg-cfg").close();toast("Edição ligada ✓");await carregarAv()}
+  catch(x){err(String(x.message||x))}
+  finally{$("#cfg-ok").disabled=false;$("#cfg-ok").textContent="Guardar"}});
 const TIT={hoje:"Hoje",horario:"Horário",aval:"Avaliações"};
 function show(v){
   vista=v;
@@ -204,8 +371,9 @@ document.querySelector("nav").addEventListener("click",e=>{const b=e.target.clos
 $("#tabs").addEventListener("click",e=>{const b=e.target.closest(".tab");if(b){dia=+b.dataset.d;renderHorario()}});
 $("#semsel").addEventListener("click",e=>{const b=e.target.closest("button");if(b&&!b.disabled){semSel=+b.dataset.s;dia=semSel===0?Math.max(0,hoje()):0;renderHorario()}});
 show("hoje");
+carregarAv();
 setInterval(render,30000);
-document.addEventListener("visibilitychange",()=>{if(!document.hidden)show(vista)});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden){show(vista);carregarAv()}});
 if("serviceWorker" in navigator){
   const tinha=!!navigator.serviceWorker.controller;let recarregou=false;
   navigator.serviceWorker.addEventListener("controllerchange",()=>{if(tinha&&!recarregou){recarregou=true;location.reload()}});
