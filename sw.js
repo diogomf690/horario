@@ -1,10 +1,11 @@
 // Guarda a app no telemóvel para abrir sem internet.
 // Rede primeiro (para apanhar horários novos), cópia guardada se estiver offline.
-const CACHE = "horario-v1";
+// cache:"no-cache" obriga a confirmar com o GitHub (ignora a cache HTTP de 10 min).
+const CACHE = "horario-v2";
 const FILES = ["./", "./index.html", "./horario.js", "./manifest.json", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"];
 
 self.addEventListener("install", e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)));
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(u => new Request(u, { cache: "reload" })))));
   self.skipWaiting();
 });
 
@@ -14,10 +15,10 @@ self.addEventListener("activate", e => {
 });
 
 self.addEventListener("fetch", e => {
-  if (e.request.method !== "GET") return;
+  if (e.request.method !== "GET" || new URL(e.request.url).origin !== location.origin) return;
   e.respondWith(
-    fetch(e.request)
-      .then(r => { const copy = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); return r; })
+    fetch(e.request.url, { cache: "no-cache" })
+      .then(r => { if (r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); } return r; })
       .catch(() => caches.match(e.request, { ignoreSearch: true }))
   );
 });

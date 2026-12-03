@@ -187,7 +187,11 @@ $("#semsel").addEventListener("click",e=>{const b=e.target.closest("button");if(
 show("hoje");
 setInterval(render,30000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)show(vista)});
-if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+if("serviceWorker" in navigator){
+  const tinha=!!navigator.serviceWorker.controller;let recarregou=false;
+  navigator.serviceWorker.addEventListener("controllerchange",()=>{if(tinha&&!recarregou){recarregou=true;location.reload()}});
+  navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>r.update()).catch(()=>{});
+}
 }
 </script>
 </body>
